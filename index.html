@@ -114,6 +114,112 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
   body.mobile-detail-open{overflow:hidden;}
 }
 </style>
+
+<style id="sosedi-v7-interface">
+/* v7 changes presentation only; data, authentication and payment logic are unchanged. */
+:root{--canvas:#f3f6f1;--line:#dfe7dd;--forest:#204a3b;--forest-light:#326650;--radius:20px}
+body{background:var(--canvas)}
+.map-card,.detail-card,.list-card,.admin-panel,.stat-card{box-shadow:0 6px 24px rgba(27,65,46,.045)}
+.map-card,.detail-card,.list-card,.admin-panel{border-color:#e1e9df}
+.nav-item,.button,.filter-chip,.month-cell,.payment-button{transition:background .15s,box-shadow .15s,transform .15s}
+.nav-item:active,.button:active,.filter-chip:active{transform:scale(.985)}
+.map-top .search-box{background:white;border-color:#d6e2d7}
+.map-tools{border-radius:13px!important;box-shadow:0 5px 25px #173a2840!important}
+.map-tools button{width:44px;height:44px}
+.filter-chip.active{background:#e2eee3;border-color:#bfd8c4;color:#204e3a;font-weight:650}
+.month-cell{border-radius:10px}
+.payment-table tbody tr:hover{background:#f4f8f2}
+.admin-panel .section-top{gap:12px}
+#footer-version{color:#7d9486}
+@media (max-width:780px){
+  html{scroll-padding-top:12px}
+  body{font-size:15px}
+  .page-body{padding:18px 12px 0!important}
+  #public-section .page-heading{gap:12px;margin-bottom:12px}
+  #public-section .page-heading h1{font-size:27px;line-height:1.12;letter-spacing:-.7px}
+  #public-section .page-heading .heading-kicker{display:none}
+  #public-section .page-heading .subtitle{font-size:12px;margin-top:5px}
+  .period-control{width:100%;justify-content:space-between;padding:3px 11px}
+  .period-control select{font-size:15px;padding:8px 5px;flex:1}
+  .map-card{border-radius:17px;overflow:hidden}
+  .map-top{display:grid;grid-template-columns:1fr!important;gap:12px;padding:16px 14px 12px!important}
+  .map-top h2{font-size:17px!important}
+  .map-top p{font-size:12px!important}
+  .map-top .search-box{width:100%;max-width:none;min-height:48px;border-radius:12px}
+  .map-top .search-box input{font-size:16px!important;min-height:46px}
+  .map-options{padding:0 12px!important;margin:0 0 12px!important;align-items:end}
+  .map-options label{min-width:0;flex:1}
+  .map-options select{min-height:43px!important;font-size:14px!important}
+  #source-toggle{min-height:43px!important;font-size:12px!important}
+  .map-filters{margin-bottom:3px;gap:8px!important;padding:0 13px 13px!important;scrollbar-width:none}
+  .map-filters::-webkit-scrollbar{display:none}
+  .filter-chip{padding:9px 12px!important;min-height:42px;border:1px solid #e1e8dc!important;background:#f8faf6;font-size:12px!important;border-radius:999px;white-space:nowrap}
+  .filter-chip.active{background:#dcece0;border-color:#bdd7c4!important}
+  #map-viewport{width:calc(100% - 16px);margin:0 8px;height:min(62dvh,590px)!important;min-height:360px!important;max-height:none!important;border-radius:13px;background:#e9efea;box-shadow:inset 0 0 0 1px #dce5da}
+  #touch-status.ready{top:9px!important;left:9px!important;font-size:10px!important;padding:5px 9px!important;border-radius:999px!important;opacity:.87;pointer-events:none}
+  #map-viewport .map-tools{right:11px;bottom:11px}
+  #map-viewport .map-tools button{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;font-size:25px}
+  .map-footer{padding:12px 14px!important;font-size:11px!important;gap:6px;line-height:1.4}
+  .map-footer>span:last-child{font-size:10px!important;color:#6b8273}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;margin-top:13px!important}
+  .stat-card{min-height:98px!important;padding:12px!important;border-radius:14px}
+  .stat-number{font-size:26px!important;margin-top:8px}
+  .stat-top{font-size:11px!important}
+  .stat-description{font-size:10px!important}
+  body.mobile-detail-open #plot-detail{z-index:102!important;bottom:0!important;left:0!important;right:0!important;border-radius:24px 24px 0 0!important;max-height:86dvh!important;padding:27px 19px calc(22px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 -15px 70px #112c2266!important}
+  body.mobile-detail-open::before{z-index:101!important;background:#0c2419a8!important}
+  body.mobile-detail-open .mobile-detail-close{position:sticky!important;float:right;top:0;right:0;margin:-7px -3px -40px 0;z-index:4!important;width:44px!important;height:44px!important}
+  body.mobile-detail-open .detail-title{font-size:26px!important;margin-top:4px;padding-right:42px}
+  body.mobile-detail-open .detail-top{float:none!important}
+  body.mobile-detail-open .months-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  body.mobile-detail-open .month-cell{min-height:57px!important;font-size:14px}
+  body.mobile-detail-open .detail-balance{margin:16px 0}
+  body.mobile-detail-open .calendar-header{margin-top:15px}
+  body.mobile-detail-open .year-stepper button{min-width:42px;min-height:42px}
+  .sidebar{z-index:70}
+  .toast{z-index:110!important}
+  #admin-section .page-heading{gap:10px;margin-bottom:13px}
+  #admin-section .page-heading h1{font-size:26px}
+  #admin-section .page-heading .subtitle{font-size:12px}
+  #exit-admin{min-height:43px;white-space:nowrap}
+  .admin-toolbar{gap:10px;display:grid;grid-template-columns:minmax(0,1fr)}
+  .tab-list{display:flex;width:100%;overflow-x:auto;gap:6px;padding:4px;border:1px solid #dfe8df;background:#eaf1e9;border-radius:13px;scrollbar-width:none}
+  .tab-list button{white-space:nowrap;flex:1;font-size:13px!important;border:0!important;border-radius:9px;padding:10px 12px!important;color:#607568}
+  .tab-list button.active{background:#fff;box-shadow:0 2px 6px #203b3118;color:#214f3a}
+  .admin-toolbar>.inline-controls{display:flex;flex-wrap:wrap;gap:7px}
+  .admin-toolbar>.inline-controls .button{min-height:43px;font-size:12px!important}
+  #admin-payments .section-top{display:grid;grid-template-columns:1fr;gap:12px;padding:16px 13px}
+  #admin-payments .section-top .inline-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}
+  #admin-search{font-size:16px!important;min-height:43px}
+  #admin-year{min-height:44px;font-size:14px!important}
+  .payment-scroll{overflow:auto;max-height:65dvh;overscroll-behavior:contain}
+  .payment-table th:first-child,.payment-table td:first-child{position:sticky;left:0;z-index:4;background:#fff;box-shadow:2px 0 5px #1f4a3510}
+  .payment-table thead th:first-child{z-index:7;background:#f7faf6}
+  .payment-table td:first-child{min-width:125px!important}
+  .payment-table td{min-width:66px}
+  .payment-button{min-height:43px!important;min-width:53px!important}
+  .table-caption{gap:10px;padding:12px}
+  .list-card .section-top{flex-wrap:wrap}
+  .list-card .inline-controls{width:100%;display:flex;flex-wrap:wrap}
+  .list-card .search-box{flex:1;max-width:none}
+  .list-card .search-box input{font-size:16px;min-height:42px}
+  #app-dialog{max-width:calc(100vw - 20px)!important;max-height:90dvh!important;border-radius:18px}
+}
+@media(max-width:540px){
+  .sidebar{height:calc(64px + env(safe-area-inset-bottom,0px))!important;z-index:70}
+  .main{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+  .nav-item{min-height:51px!important;border-radius:11px}
+  .nav-item.active{background:#ffffff22}
+  .nav-item span{font-size:11px!important}
+  .nav-item .icon{width:21px;height:21px}
+  body.mobile-detail-open #plot-detail{bottom:0!important;max-height:87dvh!important}
+  #map-viewport{height:min(58dvh,530px)!important;min-height:350px!important}
+  .topbar{height:48px}
+  .topbar .breadcrumb{font-size:11px}
+}
+@media(max-width:360px){#public-section .page-heading h1{font-size:24px}.filter-chip{padding:8px 9px!important}.stat-number{font-size:23px!important}}
+@media(prefers-reduced-motion:reduce){.nav-item,.button,.filter-chip,.month-cell{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="setup-warning" style="display:none;background:#fff2d6;color:#604112;padding:12px 18px;font:600 14px/1.45 system-ui;text-align:center;border-bottom:1px solid #eac57c;position:relative;z-index:100">Режим просмотра: общая база платежей пока не подключена. Редактирование отключено; жители видят исходный снимок карты. Подключите Supabase по инструкции.</div>
@@ -180,7 +286,7 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
         <div id="admin-map" class="admin-panel" hidden><div class="section-top"><div><h2>Ваша схема посёлка</h2><p>Загрузите изображение, затем обведите границы каждого участка.</p></div><div class="inline-controls"><label class="button" for="map-upload"><svg class="icon"><use href="#i-upload"/></svg>Загрузить схему</label><input id="map-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="button primary" id="draw-plot"><svg class="icon"><use href="#i-plus"/></svg>Новый участок</button></div></div><div class="editor-tip" id="editor-tip">Подойдут PNG, JPG или WebP. Изменение подложки сохранит существующие участки.</div><div class="editor-layout"><div class="editor-viewport"><svg id="editor-svg" viewBox="0 0 1200 820" aria-label="Редактор границ участков"><g id="editor-background"></g><g id="editor-plots"></g><g id="editor-draft"></g></svg><div class="editor-actions" id="editor-actions" hidden><span id="point-count">0 точек</span><button class="button" id="undo-point">Убрать точку</button><button class="button" id="cancel-draw">Отмена</button><button class="button primary" id="finish-draw">Сохранить участок</button></div></div><aside class="editor-sidebar" id="editor-sidebar"></aside></div></div>
         <div id="admin-settings" hidden><div class="settings-grid"><form class="admin-panel settings-form" id="settings-form"><h2>Параметры взносов</h2><label>Название посёлка<input name="villageName" maxlength="80" required></label><div class="form-row"><label>Взнос в месяц, ₽<input name="monthlyFee" type="number" min="1" max="100000000" step="0.01" required></label><label>Оплатить до числа<select name="dueDay"></select></label></div><label>Первый месяц учёта<input name="startMonth" type="month" min="2000-01" max="2100-12" required></label><p class="field-hint">Срок оплаты включает выбранное число. Суммы хранятся по месяцам: частичный взнос оставляет остаток, переплата не переносится автоматически.</p><p class="field-hint">Единый тариф применяется ко всем месяцам учёта. Если взнос раньше был другим, не меняйте тариф задним числом — понадобится история тарифов.</p><button class="button primary" type="submit">Сохранить настройки <svg class="icon"><use href="#i-check"/></svg></button></form><div class="settings-side"><section class="admin-panel settings-form"><h2>Данные и резервная копия</h2><p class="field-hint">Сохраняйте копию после внесения платежей. Она содержит схему, все суммы и журнал изменений.</p><button class="button" id="settings-backup"><svg class="icon"><use href="#i-download"/></svg>Скачать JSON</button><label class="button" for="backup-import"><svg class="icon"><use href="#i-upload"/></svg>Восстановить из копии</label><input id="backup-import" type="file" accept=".json,application/json" hidden></section><section class="admin-panel settings-form"><h2>Начать с ваших данных</h2><p class="field-hint">Удалите вымышленные участки и платежи, затем добавьте вашу схему. Перед очисткой будет предложено сохранить копию.</p><button class="button danger" id="clear-demo">Очистить демонстрацию</button></section></div></div><section class="admin-panel history-card"><h2>Последние изменения</h2><div id="history-list"></div></section></div>
       </section>
-      <footer class="page-footer"><span>соседи. <span>Хорошо, когда всё понятно.</span></span><span id="footer-version">Карта взносов · v6 · Админ + жители</span></footer>
+      <footer class="page-footer"><span>соседи. <span>Хорошо, когда всё понятно.</span></span><span id="footer-version">Карта взносов · v7 · Mobile UX</span></footer>
     </div>
   </main>
 </div>
@@ -1044,5 +1150,22 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
 })();
 </script>
 <script>if(!window.SODEDI_REMOTE_READY){document.getElementById("setup-warning").style.display="block";}</script>
+
+<script id="sosedi-v7-mobile-interactions">
+(function(){
+  document.addEventListener('pointerdown',function(event){
+    if(!document.body.classList.contains('mobile-detail-open'))return;
+    if(window.innerWidth>780)return;
+    const detail=document.getElementById('plot-detail');
+    if(detail && !detail.contains(event.target) && !event.target.closest('#map-viewport')){
+      document.body.classList.remove('mobile-detail-open');
+    }
+  });
+  document.addEventListener('click',function(event){
+    const close=event.target.closest('.mobile-detail-close');
+    if(close)document.body.classList.remove('mobile-detail-open');
+  });
+})();
+</script>
 </body>
 </html>
