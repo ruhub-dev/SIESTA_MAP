@@ -82,7 +82,29 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
 #touch-status{position:absolute;z-index:6;left:8px;top:8px;right:8px;max-width:95%;padding:7px 10px;border-radius:8px;background:#a44337;color:white;font-size:12px;line-height:1.35;pointer-events:none;box-shadow:0 2px 6px #0002}
 #touch-status.ready{background:#244d40e8;right:auto;max-width:calc(100% - 16px)}
 @media (max-width:780px){#map-viewport{min-height:320px!important;height:min(70dvh,520px)!important;aspect-ratio:auto!important;overflow:hidden!important}#touch-status{font-size:11px}#map-viewport .map-tools{bottom:11px;right:11px}#map-viewport .map-tools button{height:44px;width:44px}}
-</style></head>
+</style>
+<style id="sosedi-mobile-v4">
+@media (max-width:780px){
+  #map-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;}
+  #map-viewport{height:min(67dvh,550px)!important;min-height:320px!important;touch-action:none!important;}
+  #plot-search{min-height:44px;font-size:16px!important;}
+  .map-tools button{min-height:44px!important;min-width:44px!important;}
+  .detail-card{scroll-margin-top:0;}
+  body.mobile-detail-open::before{content:"";position:fixed;inset:0;background:#142b20a3;z-index:90;}
+  body.mobile-detail-open #plot-detail{position:fixed!important;z-index:91;left:0;right:0;bottom:0;top:auto;width:100%;max-height:min(80dvh,790px);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:24px 20px calc(28px + env(safe-area-inset-bottom, 0px))!important;background:#fff;box-shadow:0 -16px 55px #18342755;animation:detail-slide .2s ease-out;}
+  body.mobile-detail-open #plot-detail::before{content:"";display:block;width:40px;height:4px;background:#d9e2d9;border-radius:4px;margin:-12px auto 15px;}
+  .mobile-detail-close{display:none;}
+  body.mobile-detail-open .mobile-detail-close{display:grid;place-items:center;position:absolute;top:17px;right:16px;width:42px;height:42px;border-radius:50%;background:#edf2ed;color:#244d40;font-size:20px;z-index:2;}
+  body.mobile-detail-open .detail-top{padding-right:44px;}
+  body.mobile-detail-open .detail-title{padding-right:45px;}
+  body.mobile-detail-open .months-grid{gap:7px;}
+  body.mobile-detail-open .months-grid button{min-height:43px;}
+  @keyframes detail-slide{from{transform:translateY(25px);opacity:.7}to{transform:translateY(0);opacity:1}}
+}
+@media(max-width:540px){body.mobile-detail-open #plot-detail{bottom:calc(64px + env(safe-area-inset-bottom, 0px));max-height:calc(88dvh - 64px - env(safe-area-inset-bottom, 0px));}}
+@media(prefers-reduced-motion:reduce){body.mobile-detail-open #plot-detail{animation:none}}
+</style>
+</head>
 <body>
 <div id="setup-warning" style="display:none;background:#fff2d6;color:#604112;padding:12px 18px;font:600 14px/1.45 system-ui;text-align:center;border-bottom:1px solid #eac57c;position:relative;z-index:100">Демонстрационный режим: общая база пока не подключена. Отметки, сделанные здесь, не будут видны другим жителям. Настройте backend-config.js по инструкции.</div>
 <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -862,7 +884,17 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
   function selectPlot(id,scroll=false) {
     if(!state.plots.some(p=>p.id===id))return;
     selectedId=id;view='map';location.hash='map';renderView();renderMap();renderDetail();
-    if(scroll&&window.innerWidth<781)$('plot-detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    if(window.innerWidth<781){
+      document.body.classList.add('mobile-detail-open');
+      const detail=$('plot-detail');
+      if(!detail.querySelector('.mobile-detail-close')){
+        const close=document.createElement('button');
+        close.className='mobile-detail-close';close.type='button';
+        close.setAttribute('aria-label','Закрыть сведения и вернуться к карте');
+        close.textContent='✕';detail.prepend(close);
+      }
+      detail.scrollTop=0;
+    }
   }
   function setPeriod() {period=$('period-year').value+'-'+$('period-month').value;detailYear=Number(period.slice(0,4));renderStats();renderMap();renderDetail();renderList();renderHeader();}
   function configureEvents() {
@@ -917,14 +949,31 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
       if(touchGesture.moved){$('map-viewport').classList.add('panning');updateMapTransform();}
     },{passive:false});
     $('map-viewport').addEventListener('touchend',e=>{
+      // touchstart prevents the browser's synthetic click. Resolve actual taps here.
+      // Do not open a plot when the user was panning, pinching, or tapping map controls.
+      const tapped=touchGesture&&touchGesture.mode==='pan'&&!touchGesture.moved&&e.touches.length===0;
       if(touchGesture?.moved){suppressMapClick=true;setTimeout(()=>{suppressMapClick=false;},400);}
       $('map-viewport').classList.remove('panning');
+      if(tapped&&e.changedTouches.length){
+        const finger=e.changedTouches[0];
+        const hit=document.elementFromPoint(finger.clientX,finger.clientY);
+        const plot=hit?.closest?.('[data-plot]');
+        if(plot&&$('plot-map').contains(plot)){
+          suppressMapClick=true;
+          selectPlot(plot.dataset.plot,true);
+          setTimeout(()=>{suppressMapClick=false;},400);
+        }
+      }
       if(e.touches.length){beginTouchGesture(e);}else touchGesture=null;
     },{passive:false});
     $('map-viewport').addEventListener('touchcancel',()=>{touchGesture=null;$('map-viewport').classList.remove('panning');},{passive:false});
     $('plot-map').addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.12:1/1.12,svgPoint($('plot-map'),e));},{passive:false});
     $('zoom-in').onclick=()=>zoomBy(1.3);$('zoom-out').onclick=()=>zoomBy(1/1.3);$('zoom-fit').onclick=resetZoom;
-    $('plot-detail').onclick=e=>{const year=e.target.closest('[data-detail-year]');if(year){detailYear=Math.min(2100,Math.max(2000,detailYear+Number(year.dataset.detailYear)));renderDetail();return;}const pay=e.target.closest('[data-pay-plot]');if(pay)showPayment(pay.dataset.payPlot,pay.dataset.month);};
+    $('plot-detail').addEventListener('click',e=>{
+      if(e.target.closest('.mobile-detail-close'))document.body.classList.remove('mobile-detail-open');
+    });
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('mobile-detail-open');});
+    $('plot-detail').onclick=e=>{const year=e.target.closest('[data-detail-year]');if(year){detailYear=Math.min(2100,Math.max(2000,detailYear+Number(year.dataset.detailYear)));renderDetail();if(document.body.classList.contains('mobile-detail-open')){const close=document.createElement('button');close.className='mobile-detail-close';close.type='button';close.setAttribute('aria-label','Закрыть сведения и вернуться к карте');close.textContent='✕';$('plot-detail').prepend(close);}return;}const pay=e.target.closest('[data-pay-plot]');if(pay)showPayment(pay.dataset.payPlot,pay.dataset.month);};
     $('plots-list').onclick=e=>{const b=e.target.closest('[data-select-plot]');if(b)selectPlot(b.dataset.selectPlot,true);};
     $('payment-table').onclick=e=>{const pay=e.target.closest('[data-pay-plot]');if(pay){showPayment(pay.dataset.payPlot,pay.dataset.month);return;}const edit=e.target.closest('[data-edit-plot]');if(edit)showPlotForm(null,state.plots.find(p=>p.id===edit.dataset.editPlot));};
     $('admin-year').onchange=e=>{adminYear=Number(e.target.value);renderPayments();};$('admin-search').oninput=e=>{adminQuery=e.target.value;renderPayments();};
