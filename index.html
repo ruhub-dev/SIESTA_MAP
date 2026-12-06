@@ -104,6 +104,16 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
 @media(max-width:540px){body.mobile-detail-open #plot-detail{bottom:calc(64px + env(safe-area-inset-bottom, 0px));max-height:calc(88dvh - 64px - env(safe-area-inset-bottom, 0px));}}
 @media(prefers-reduced-motion:reduce){body.mobile-detail-open #plot-detail{animation:none}}
 </style>
+
+<style id="sosedi-v5-mobile-fixes">
+@media (max-width:780px){
+  #touch-status.ready{font-size:12px!important;font-weight:650;letter-spacing:.1px;}
+  #map-viewport{overscroll-behavior:contain;}
+  #plot-map .map-plot .plot-shape{pointer-events:all;}
+  body.mobile-detail-open #plot-detail{background:#fff!important;color:#203b31;}
+  body.mobile-detail-open{overflow:hidden;}
+}
+</style>
 </head>
 <body>
 <div id="setup-warning" style="display:none;background:#fff2d6;color:#604112;padding:12px 18px;font:600 14px/1.45 system-ui;text-align:center;border-bottom:1px solid #eac57c;position:relative;z-index:100">Демонстрационный режим: общая база пока не подключена. Отметки, сделанные здесь, не будут видны другим жителям. Настройте backend-config.js по инструкции.</div>
@@ -912,6 +922,29 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
     $('plot-map').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(!pointer||e.pointerId!==pointer.id)return;const p=svgPoint($('plot-map'),e);if(Math.hypot(p.x-pointer.x,p.y-pointer.y)>4){pointer.moved=true;$('map-viewport').classList.add('panning');$('plot-map').setPointerCapture(e.pointerId);}if(pointer.moved){panX=pointer.px+p.x-pointer.x;panY=pointer.py+p.y-pointer.y;updateMapTransform();}});
     const endPointer=e=>{if(e.pointerType==='touch')return;if(!pointer)return;suppressMapClick=pointer.moved;pointer=null;$('map-viewport').classList.remove('panning');if($('plot-map').hasPointerCapture(e.pointerId))$('plot-map').releasePointerCapture(e.pointerId);};
     $('plot-map').addEventListener('pointerup',endPointer);$('plot-map').addEventListener('pointercancel',endPointer);
+    // Resolve a tap against the SVG geometry, not elementFromPoint. On iOS/Android,
+    // the DOM element returned after touchend may be the SVG background or raster.
+    function findPlotAtScreen(clientX,clientY){
+      const svg=$('plot-map');
+      const groups=svg.querySelectorAll('#map-plots [data-plot]');
+      const pt=svg.createSVGPoint();pt.x=clientX;pt.y=clientY;
+      for(let i=groups.length-1;i>=0;i--){
+        const path=groups[i].querySelector('path.plot-shape');
+        if(!path)continue;
+        const ctm=path.getScreenCTM();
+        if(!ctm)continue;
+        const local=pt.matrixTransform(ctm.inverse());
+        const bounds=path.getBBox();
+        if(local.x<bounds.x||local.x>bounds.x+bounds.width||local.y<bounds.y||local.y>bounds.y+bounds.height)continue;
+        if(typeof path.isPointInFill==='function' && path.isPointInFill(local))return groups[i].dataset.plot;
+      }
+      const under=document.elementsFromPoint(clientX,clientY);
+      for(const element of under){
+        const plot=element.closest?.('[data-plot]');
+        if(plot&&svg.contains(plot))return plot.dataset.plot;
+      }
+      return null;
+    }
     // Independent touch gestures: one finger pans, two fingers pinch around their center.
     let touchGesture=null;
     const touchPoint=t=>svgPoint($('plot-map'),{clientX:t.clientX,clientY:t.clientY});
@@ -920,7 +953,7 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
       if(!e.touches.length || e.target.closest('button,select,input'))return;
       if(e.cancelable)e.preventDefault();
       const a=touchPoint(e.touches[0]);
-      if(e.touches.length===1){touchGesture={mode:'pan',x:a.x,y:a.y,px:panX,py:panY,moved:false};}
+      if(e.touches.length===1){touchGesture={mode:'pan',x:a.x,y:a.y,startClientX:e.touches[0].clientX,startClientY:e.touches[0].clientY,px:panX,py:panY,moved:false};}
       else{
         const b=touchPoint(e.touches[1]);
         touchGesture={mode:'pinch',distance:Math.max(1,touchDistance(e.touches[0],e.touches[1])),zoom,px:panX,py:panY,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,moved:true};
@@ -949,21 +982,22 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
       if(touchGesture.moved){$('map-viewport').classList.add('panning');updateMapTransform();}
     },{passive:false});
     $('map-viewport').addEventListener('touchend',e=>{
-      // touchstart prevents the browser's synthetic click. Resolve actual taps here.
-      // Do not open a plot when the user was panning, pinching, or tapping map controls.
-      const tapped=touchGesture&&touchGesture.mode==='pan'&&!touchGesture.moved&&e.touches.length===0;
-      if(touchGesture?.moved){suppressMapClick=true;setTimeout(()=>{suppressMapClick=false;},400);}
+      const gesture=touchGesture;
+      const touchedOnce=gesture&&gesture.mode==='pan'&&!gesture.moved&&e.touches.length===0;
       $('map-viewport').classList.remove('panning');
-      if(tapped&&e.changedTouches.length){
+      if(touchedOnce&&e.changedTouches.length){
         const finger=e.changedTouches[0];
-        const hit=document.elementFromPoint(finger.clientX,finger.clientY);
-        const plot=hit?.closest?.('[data-plot]');
-        if(plot&&$('plot-map').contains(plot)){
-          suppressMapClick=true;
-          selectPlot(plot.dataset.plot,true);
-          setTimeout(()=>{suppressMapClick=false;},400);
+        const delta=Math.hypot(finger.clientX-gesture.startClientX,finger.clientY-gesture.startClientY);
+        if(delta<12){
+          const plotId=findPlotAtScreen(finger.clientX,finger.clientY);
+          if(plotId){
+            suppressMapClick=true;
+            selectPlot(plotId,true);
+          }
         }
-      }
+      } else if(gesture?.moved) suppressMapClick=true;
+      // A synthesized click after touchend must not select a second plot.
+      if(suppressMapClick)setTimeout(()=>{suppressMapClick=false;},500);
       if(e.touches.length){beginTouchGesture(e);}else touchGesture=null;
     },{passive:false});
     $('map-viewport').addEventListener('touchcancel',()=>{touchGesture=null;$('map-viewport').classList.remove('panning');},{passive:false});
@@ -1013,7 +1047,7 @@ body{font-size:16px}.nav-item{font-size:14px}.village-caption,.connection-label,
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Данные из вашей схемы';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ Карта активна · перетаскивайте пальцем · увеличивайте двумя пальцами';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v5 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
     if((location.pathname==='/admin'||location.hash==='#admin')&&!config.readOnly)enterAdmin();
     else if(location.hash==='#list')switchView('list');
