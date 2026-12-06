@@ -220,6 +220,45 @@ body{background:var(--canvas)}
 @media(max-width:360px){#public-section .page-heading h1{font-size:24px}.filter-chip{padding:8px 9px!important}.stat-number{font-size:23px!important}}
 @media(prefers-reduced-motion:reduce){.nav-item,.button,.filter-chip,.month-cell{transition:none!important}}
 </style>
+
+<style id="sosedi-v8-contrast-and-admin-map">
+:root{--ink:#152b22;--ink-soft:#314c3b;--forest:#183f30;--forest-light:#275b41;--canvas:#f3f5f0;--line:#c8d2c7;--muted:#526758;--paid:#14623e;--debt:#99382e;--pending:#79580f;--unknown:#48564d}
+body{font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.detail-title,.stat-number{font-weight:750}
+.subtitle,.map-top p,.section-top p,.map-footer,.detail-street,.stat-top,.stat-description,.heading-kicker,.breadcrumb,.save-status,.bottom-note,.map-top h2 span,.map-badge{color:#425a4a!important}
+.sidebar .eyebrow,.sidebar .village-caption,.sidebar .nav-item,.sidebar .connection-label,.sidebar .sidebar-help{color:#e1eee2}
+.sidebar .nav-item.active{color:#fff;background:#ffffff24;font-weight:700}
+.nav-item,.button,.filter-chip,.period-control select{font-weight:650}
+.button{border-color:#aabdad!important}.button.primary{background:#215a40;color:#fff}
+.button.primary:hover{background:#12432d}
+.filter-chip{color:#354b3c;font-size:12px;border-color:#d6e0d4}
+.filter-chip.active{background:#dcebdd;color:#153e28;border-color:#9bbda5}
+input,select,.search-box{border-color:#b9c9b9;color:#162d20;background:#fff}
+input::placeholder{color:#627464;opacity:1}
+.stat-card,.map-card,.detail-card,.list-card,.admin-panel{border-color:#ccd8ca}
+.stat-top,.stat-description{font-size:12px}.map-top p,.section-top p{font-size:12px}
+.status-badge,.month-cell,.table-scroll td,.table-scroll th{font-weight:650}
+.month-cell{border-color:#c5d2c2}
+:focus-visible{outline:3px solid #255e43!important;outline-offset:3px}
+.admin-map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;margin:0 0 16px;background:#e2eee4;border:1px solid #a4c4a8;border-radius:13px}
+.admin-map-toolbar[hidden]{display:none!important}
+.admin-map-heading{display:flex;align-items:center;gap:12px;color:#153e29}
+.admin-map-heading strong{font-size:16px;display:block;font-weight:750}
+.admin-map-heading small{font-size:12px;color:#355741;display:block}
+.admin-map-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#1f5d40;color:white;border-radius:10px;font-size:15px}
+.admin-map-active .map-card{border:2px solid #aac9b0}
+.admin-map-active #map-subtitle{color:#245339!important;font-weight:650}
+.admin-map-active .month-cell.editable{box-shadow:inset 0 0 0 1px #588e66;cursor:pointer}
+@media(max-width:780px){
+ .admin-map-toolbar{flex-wrap:wrap;padding:12px;gap:10px}
+ .admin-map-toolbar .button{width:100%;min-height:44px;font-size:14px}
+ .admin-map-heading small{font-size:12px}
+ .page-heading h1{letter-spacing:-.7px}
+ .subtitle,.map-top p,.section-top p{font-size:13px}
+ .filter-chip{min-height:36px;font-size:12px}
+ .map-options select,.search-box input{font-size:14px}
+}
+</style>
 </head>
 <body>
 <div id="setup-warning" style="display:none;background:#fff2d6;color:#604112;padding:12px 18px;font:600 14px/1.45 system-ui;text-align:center;border-bottom:1px solid #eac57c;position:relative;z-index:100">Режим просмотра: общая база платежей пока не подключена. Редактирование отключено; жители видят исходный снимок карты. Подключите Supabase по инструкции.</div>
@@ -263,6 +302,10 @@ body{background:var(--canvas)}
     <div class="page-body">
       <div id="notice" class="notice" hidden role="status"></div>
       <section id="public-section">
+        <div id="admin-map-toolbar" class="admin-map-toolbar" hidden role="region" aria-label="Управление картой администратора">
+          <div class="admin-map-heading"><span class="admin-map-icon">◆</span><div><strong>Карта администратора</strong><small>Нажмите на участок и измените оплату в его карточке</small></div></div>
+          <button type="button" class="button primary" id="admin-map-return">← К журналу оплат</button>
+        </div>
         <div class="page-heading"><div><div class="heading-kicker"><span class="tiny-square"></span> ТЕРРИТОРИЯ ДОБРОСОСЕДСТВА</div><h1>Карта посёлка</h1><p class="subtitle">Каждый участок, каждый месяц — всё на виду.</p></div><div class="period-control"><svg class="icon"><use href="#i-calendar"/></svg><select id="period-month" aria-label="Месяц отчёта"></select><select id="period-year" aria-label="Год отчёта"></select></div></div>
         <div class="demo-strip" id="demo-strip" hidden><span><b>Демо</b> Условная схема и пример платежей. Здесь пока нет данных вашего посёлка.</span><button id="demo-customize" class="text-button admin-entry">Добавить свою карту <span>↗</span></button></div>
         <div id="source-note" class="source-note" hidden>Исходная схема — ноябрь 2026. Красные и жёлтые звёзды означают оплату. За другие месяцы сведения ещё не внесены.</div><div class="stats-grid" id="stats"></div>
@@ -279,7 +322,7 @@ body{background:var(--canvas)}
         <div class="bottom-note"><svg class="icon"><use href="#i-info"/></svg><span id="deadline-note"></span></div>
       </section>
       <section id="admin-section" hidden>
-        <div class="page-heading"><div><div class="heading-kicker"><span class="tiny-square"></span> ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1>Взносы под контролем</h1><p class="subtitle">Отмечайте платежи. Карта обновится автоматически.</p></div><button id="exit-admin" class="button">К карте <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+        <div class="page-heading"><div><div class="heading-kicker"><span class="tiny-square"></span> ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1>Взносы под контролем</h1><p class="subtitle">Отмечайте платежи. Карта обновится автоматически.</p></div><button id="exit-admin" class="button">Карта администратора <svg class="icon"><use href="#i-arrow"/></svg></button></div>
         <div id="admin-mode-note" class="admin-mode-note"></div>
         <div class="admin-toolbar"><div class="tab-list" role="tablist" aria-label="Разделы управления"><button role="tab" data-admin-tab="payments" class="active">Платежи</button><button role="tab" data-admin-tab="map">Схема участков</button><button role="tab" data-admin-tab="settings">Настройки</button></div><div class="inline-controls"><button class="button" id="backup-export"><svg class="icon"><use href="#i-download"/></svg>Копия данных</button><button class="button primary" id="resident-export"><svg class="icon"><use href="#i-arrow"/></svg>Карта для жителей</button><button class="button" id="logout" hidden>Выйти</button></div></div>
         <div id="admin-payments" class="admin-panel"><div class="section-top"><div><h2>Журнал оплаты</h2><p>Нажмите на ячейку, чтобы внести или изменить сумму.</p></div><div class="inline-controls"><label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="admin-search" type="search" placeholder="Номер или улица" aria-label="Поиск для оплаты"></label><select id="admin-year" aria-label="Год платежей"></select></div></div><div class="table-scroll payment-scroll" id="payment-table"></div><div class="table-caption"><span><i class="status-dot paid"></i>Оплачено</span><span><i class="status-dot debt"></i>Долг</span><span><i class="status-dot pending"></i>Срок ещё не прошёл</span><span>Суммы в рублях · двойная оплата не создаётся</span></div></div>
@@ -814,7 +857,7 @@ body{background:var(--canvas)}
       if(!['outside','unknown'].includes(ms.kind))trackedCount++;
       const symbol=ms.kind==='paid'?'✓':ms.kind==='debt'?'!':ms.kind==='partial'?'◐':ms.kind==='pending'?'·':'—';
       const tip=M.monthLabel(key)+': '+labels[ms.kind]+(!marks()&&ms.amount?' · внесено '+rub(ms.amount):'')+(!marks()&&ms.remaining?' · остаток '+rub(ms.remaining):'');
-      calendar.push('<button class="month-cell '+ms.kind+(key===period?' selected-month':'')+(canEdit() && view==='admin'?' editable':'')+'" data-pay-plot="'+escapeHTML(plot.id)+'" data-month="'+key+'" title="'+escapeHTML(tip)+'" aria-label="'+escapeHTML(tip)+'"'+(!canEdit() || view!=='admin'?' aria-disabled="true"':'')+'><b>'+shortMonths[i-1]+'</b><span>'+symbol+'</span><small>'+escapeHTML(marks()?(ms.kind==='paid'?'Оплачен':ms.kind==='debt'?'Не оплачен':ms.kind==='pending'?'Ожидается':'Нет данных'):(ms.amount?rub(ms.amount):['unknown','outside'].includes(ms.kind)?'Нет данных':ms.kind==='pending'?'Ожидается':'Не оплачен'))+'</small></button>');
+      calendar.push('<button class="month-cell '+ms.kind+(key===period?' selected-month':'')+(canEdit() && ['admin','admin-map'].includes(view)?' editable':'')+'" data-pay-plot="'+escapeHTML(plot.id)+'" data-month="'+key+'" title="'+escapeHTML(tip)+'" aria-label="'+escapeHTML(tip)+'"'+(!canEdit() || !['admin','admin-map'].includes(view)?' aria-disabled="true"':'')+'><b>'+shortMonths[i-1]+'</b><span>'+symbol+'</span><small>'+escapeHTML(marks()?(ms.kind==='paid'?'Оплачен':ms.kind==='debt'?'Не оплачен':ms.kind==='pending'?'Ожидается':'Нет данных'):(ms.amount?rub(ms.amount):['unknown','outside'].includes(ms.kind)?'Нет данных':ms.kind==='pending'?'Ожидается':'Не оплачен'))+'</small></button>');
     }
     const balanceLabel=s.kind==='debt'?'Задолженность':s.kind==='pending'?'Ожидается за месяц':s.kind==='paid'?(marks()?'Оплата за выбранный месяц':'Задолженности нет'):'Учёт ещё не начат';
     const balanceValue=marks()?(s.kind==='debt'?s.overdueMonths.length+' '+plural(s.overdueMonths.length,['месяц','месяца','месяцев']):s.kind==='pending'?'Срок не прошёл':s.kind==='paid'?'Оплачено':'Нет данных'):(s.kind==='debt'?rub(s.debt):s.kind==='pending'?rub(s.pendingAmount):s.kind==='paid'?'Всё в порядке':'Нет данных');
@@ -866,16 +909,18 @@ body{background:var(--canvas)}
     if(adminTab==='settings')renderSettings();
   }
   function renderView() {
-    document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-    $('current-section').textContent=view==='admin'?'Управление':view==='list'?'Все участки':'Карта взносов';
+    document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view || (view==='admin-map'&&b.dataset.view==='admin')));
+    $('current-section').textContent=view==='admin'?'Управление':view==='admin-map'?'Карта администратора':view==='list'?'Все участки':'Карта взносов';
     $('public-section').hidden=view==='admin';$('admin-section').hidden=view!=='admin';
-    $('map-workspace').hidden=view!=='map';$('list-card').hidden=view!=='list';
+    $('admin-map-toolbar').hidden=view!=='admin-map';
+    document.body.classList.toggle('admin-map-active',view==='admin-map');
+    $('map-workspace').hidden=view!=='map'&&view!=='admin-map';$('list-card').hidden=view!=='list';
     if(view==='admin')renderAdmin();
   }
   function renderAll() {renderHeader();refreshPeriodControls();renderStats();renderMap();renderDetail();renderList();renderView();}
   function switchView(next) {
     if(next==='admin'){enterAdmin();return;}
-    view=next;renderView();location.hash=next;
+    view=next;document.body.classList.remove('mobile-detail-open');renderView();location.hash=next;
   }
   async function enterAdmin(after) {
     if(config.readOnly)return;
@@ -904,7 +949,7 @@ body{background:var(--canvas)}
     setTimeout(()=>$('admin-password')?.focus(),50);
   }
   function showPayment(plotId,month) {
-    if(!canEdit() || view!=='admin')return;
+    if(!canEdit() || !['admin','admin-map'].includes(view))return;
     const plot=state.plots.find(p=>p.id===plotId);if(!plot)return;
     if(marks()){showMarkPayment(plotId,month);return;}
     const activeStart=plot.trackingStart&&plot.trackingStart>state.settings.startMonth?plot.trackingStart:state.settings.startMonth;
@@ -987,7 +1032,7 @@ body{background:var(--canvas)}
   }
   function selectPlot(id,scroll=false) {
     if(!state.plots.some(p=>p.id===id))return;
-    selectedId=id;view='map';location.hash='map';renderView();renderMap();renderDetail();
+    selectedId=id;if(view!=='admin-map'){view='map';location.hash='map';}renderView();renderMap();renderDetail();
     if(window.innerWidth<781){
       document.body.classList.add('mobile-detail-open');
       const detail=$('plot-detail');
@@ -1003,7 +1048,9 @@ body{background:var(--canvas)}
   function setPeriod() {period=$('period-year').value+'-'+$('period-month').value;detailYear=Number(period.slice(0,4));renderStats();renderMap();renderDetail();renderList();renderHeader();}
   function configureEvents() {
     document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
-    $('exit-admin').onclick=()=>switchView('map');$('demo-customize').onclick=()=>{adminTab='map';enterAdmin();};$('empty-map-admin').onclick=()=>{adminTab='map';enterAdmin();};
+    $('exit-admin').onclick=()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();};
+    $('admin-map-return').onclick=()=>{document.body.classList.remove('mobile-detail-open');view='admin';location.hash='admin';renderView();};
+    $('demo-customize').onclick=()=>{adminTab='map';enterAdmin();};$('empty-map-admin').onclick=()=>{adminTab='map';enterAdmin();};
     $('source-toggle').onclick=()=>{sourceMode=!sourceMode;renderMap();};$('sector-filter').onchange=e=>{sectorFilter=e.target.value;const ps=state.plots.filter(p=>p.sector===sectorFilter);if(!sectorFilter||!ps.length)resetZoom();else{const points=ps.flatMap(p=>p.points);const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);const loX=Math.min(...xs),hiX=Math.max(...xs),loY=Math.min(...ys),hiY=Math.max(...ys);zoom=Math.min(8,Math.max(1,Math.min(state.map.width/(hiX-loX+100),state.map.height/(hiY-loY+100))));panX=state.map.width/2-(loX+hiX)/2*zoom;panY=state.map.height/2-(loY+hiY)/2*zoom;}renderMap();};
     $('period-month').onchange=setPeriod;$('period-year').onchange=setPeriod;
     const onSearch=e=>{query=e.target.value;$('plot-search').value=query;$('list-search').value=query;renderMap();renderList();};
@@ -1119,7 +1166,7 @@ body{background:var(--canvas)}
     $('editor-sidebar').onclick=e=>{const b=e.target.closest('[data-edit-plot]');if(b)showPlotForm(null,state.plots.find(p=>p.id===b.dataset.editPlot));};
     $('logout').onclick=async()=>{try{await api('/api/logout','POST',{});authenticated=false;csrfToken='';const fresh=await api('/api/state');state=M.validateState(fresh.state);revision=fresh.revision;view='map';location.hash='map';renderAll();showToast('Вы вышли из управления');}catch(error){handleError(error);}};
     document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('app-dialog').open){e.preventDefault();(view==='admin'?$('admin-search'):$('plot-search')).focus();}});
-    window.addEventListener('hashchange',()=>{const hash=location.hash.slice(1);if(hash==='admin'&&view!=='admin'&&!config.readOnly)enterAdmin();else if(['map','list'].includes(hash)&&hash!==view){view=hash;renderView();}});
+    window.addEventListener('hashchange',()=>{const hash=location.hash.slice(1);if(hash==='admin'&&view!=='admin'&&!config.readOnly)enterAdmin();else if(hash==='admin-map'&&authenticated&&!config.readOnly){view='admin-map';renderView();renderMap();renderDetail();}else if(['map','list'].includes(hash)&&hash!==view){view=hash;renderView();}});
     window.addEventListener('beforeunload',event=>{if(saving){event.preventDefault();event.returnValue='';}});
     window.addEventListener('storage',e=>{if(serverMode||config.readOnly||e.key!==STORAGE_KEY||!e.newValue||saving)return;if($('app-dialog').open||drawing){notice('Данные изменились в другой вкладке. Закройте форму и перезагрузите страницу перед следующим изменением.');return;}try{state=M.validateState(JSON.parse(e.newValue));lastLocalJSON=e.newValue;renderAll();showToast('Данные обновлены из другой вкладки');}catch(_) {}});
   }
@@ -1140,9 +1187,9 @@ body{background:var(--canvas)}
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Исходные данные · без синхронизации';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v6 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v8 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
-    if((location.pathname==='/admin'||location.hash==='#admin')&&!config.readOnly)enterAdmin();
+    if((location.pathname==='/admin'||location.hash==='#admin'||location.hash==='#admin-map')&&!config.readOnly){const initialAdminMap=location.hash==='#admin-map';enterAdmin(initialAdminMap?()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();}:undefined);}
     else if(location.hash==='#list')switchView('list');
     if(serverMode&&!config.readOnly&&!serverUnavailable)setInterval(async()=>{if(view==='admin'||saving||$('app-dialog').open)return;try{const version=await api('/api/revision');if(version.revision!==revision){const data=await api(authenticated?'/api/admin/state':'/api/state');state=M.validateState(data.state);revision=data.revision;renderAll();} $('save-status').textContent='Общая база · обновлено '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}catch(_){$('save-status').textContent='Нет связи с сервером';}},15000);
   }
