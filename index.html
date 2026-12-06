@@ -848,6 +848,7 @@ input::placeholder{color:#627464;opacity:1}
   }
   function renderDetail() {
     const plot=activePlot();
+    $('plot-detail').dataset.privatePlotId = plot ? plot.id : '';
     if(!plot){$('plot-detail').innerHTML='<div class="no-data-detail">'+icon('map')+'<h3>Выберите участок</h3><p>Здесь появятся платежи по месяцам и сумма задолженности.</p></div>';return;}
     const s=plotStatus(plot),calendar=[];
     let paidCount=0,trackedCount=0;
@@ -1187,7 +1188,7 @@ input::placeholder{color:#627464;opacity:1}
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Исходные данные · без синхронизации';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v8 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v9 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
     if((location.pathname==='/admin'||location.hash==='#admin'||location.hash==='#admin-map')&&!config.readOnly){const initialAdminMap=location.hash==='#admin-map';enterAdmin(initialAdminMap?()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();}:undefined);}
     else if(location.hash==='#list')switchView('list');
@@ -1214,5 +1215,7 @@ input::placeholder{color:#627464;opacity:1}
   });
 })();
 </script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script defer src="contacts.js?v=9"></script>
 </body>
 </html>
