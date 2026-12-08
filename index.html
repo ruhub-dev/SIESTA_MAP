@@ -847,13 +847,38 @@ input::placeholder{color:#627464;opacity:1}
     if(state.map.kind==='image') return '';
     return demoBackground();
   }
+  // Rebuild each payment plot's OUTER outline. The old tracing followed
+  // black star icons and made inward dents; they were never image "holes".
+  // Only the payment hit area / fill is repaired; source data is untouched.
+  function paymentHull(points) {
+    if (points.length < 4) return points;
+    const unique=[...new Map(points.map(p=>[p[0]+','+p[1],p])).values()]
+      .sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    if (unique.length < 4) return unique;
+    const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+    const lower=[],upper=[];
+    for(const p of unique) {
+      while(lower.length>1&&cross(lower[lower.length-2],lower[lower.length-1],p)<=0)lower.pop();
+      lower.push(p);
+    }
+    for(let i=unique.length-1;i>=0;i--) {
+      const p=unique[i];
+      while(upper.length>1&&cross(upper[upper.length-2],upper[upper.length-1],p)<=0)upper.pop();
+      upper.push(p);
+    }
+    lower.pop();upper.pop();
+    return lower.concat(upper);
+  }
   function plotMarkup(plot,editor=false) {
     if(plot.points.length<3)return '';
     const s=plotStatus(plot),selected=plot.id===selectedId;
     const dimmed=!editor&&(!matches(plot,query)||(filter!=='all'&&filter!==s.kind)||(sectorFilter&&plot.sector!==sectorFilter));
     const xs=plot.points.map(p=>p[0]),ys=plot.points.map(p=>p[1]);
     const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-    const path=plot.points.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')+'Z';
+    const renderPoints=state.map.kind==='image'&&!sourceMode
+      ? paymentHull(plot.points)
+      : plot.points;
+    const path=renderPoints.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')+'Z';
     const display=plot.number.length<3?plot.number.padStart(2,'0'):plot.number;
     const signal=s.kind==='paid'?'✓':s.kind==='debt'?'!':s.kind==='pending'?'·':'—';
     const overlay=state.map.kind==='image';
@@ -1249,7 +1274,7 @@ input::placeholder{color:#627464;opacity:1}
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Исходные данные · без синхронизации';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v15 · чистый оригинал карты · два цвета оплаты';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v16 · заполнены все участки · два цвета оплаты';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
     if((location.pathname==='/admin'||location.hash==='#admin'||location.hash==='#admin-map')&&!config.readOnly){const initialAdminMap=location.hash==='#admin-map';enterAdmin(initialAdminMap?()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();}:undefined);}
     else if(location.hash==='#list')switchView('list');
