@@ -621,6 +621,52 @@ input::placeholder{color:#627464;opacity:1}
 </script>
 <script src="backend-config.js"></script>
 <script src="supabase-bridge.js"></script>
+<script id="sosedi-star-removal-v10-1">
+(function(){
+'use strict';
+const centers=[[660,89],[573,122],[545,154],[601,164],[653,178],[626,213],[672,221],[475,227],[688,254],[301,265],[502,266],[176,271],[232,282],[422,288],[659,306],[267,308],[386,327],[200,333],[300,331],[442,334],[135,366],[768,369],[368,377],[246,381],[400,401],[479,403],[579,420],[435,423],[705,434],[355,441],[464,448],[554,447],[805,453],[284,468],[93,473],[410,483],[134,503],[246,510],[826,523],[487,540],[591,541],[293,542],[624,566],[767,587],[452,592],[491,597],[885,607],[738,619],[574,624],[775,639],[709,648],[618,658],[571,673],[747,671],[825,670],[680,682],[865,696],[718,705],[797,706],[267,723],[604,733],[690,736],[769,734],[812,748],[740,765],[674,781],[921,781],[866,784],[593,793],[706,800],[864,815],[411,824],[439,838],[988,862],[900,862],[841,881],[542,896],[593,900],[875,901],[904,918],[988,916],[628,923],[517,932],[661,944],[505,963],[697,962],[553,979],[728,982],[1085,983],[1016,990],[764,1003],[612,1012],[796,1024],[647,1030],[501,1039],[828,1041],[630,1060],[718,1073],[895,1080],[498,1082],[1140,1095],[1147,1096],[1154,1096],[1129,1098],[1142,1107],[539,1118],[960,1123],[1178,1126],[995,1141],[743,1143],[840,1148],[538,1166],[1320,1165],[494,1166],[1383,1166],[821,1172],[1297,1173],[1264,1178],[718,1178],[1059,1180],[642,1182],[895,1182],[640,1195],[1094,1202],[540,1208],[872,1209],[489,1217],[1447,1218],[598,1219],[1123,1220],[1321,1219],[665,1222],[634,1228],[1389,1232],[1476,1242],[1156,1242],[1017,1255],[1191,1258],[615,1264],[745,1270],[683,1279],[916,1287],[585,1293],[660,1301],[1258,1300],[1670,1304],[1929,1306],[479,1327],[1065,1326],[1142,1331],[1326,1340],[1907,1338],[1827,1351],[1357,1358],[941,1359],[1913,1364],[1783,1372],[690,1388],[916,1394],[1015,1394],[1879,1391],[1700,1393],[767,1398],[1831,1400],[1666,1410],[1783,1416],[1906,1415],[1932,1427],[737,1431],[994,1435],[1890,1433],[1160,1442],[599,1447],[832,1453],[1364,1460],[901,1463],[1941,1463],[1038,1470],[1324,1470],[630,1475],[1226,1473],[1091,1477],[1294,1479],[1531,1480],[798,1485],[872,1491],[1149,1493],[665,1507],[1410,1516],[1125,1523],[1365,1528],[1090,1531],[1327,1540],[762,1542],[817,1552],[787,1562],[1044,1573],[910,1574],[1271,1575],[754,1587],[1117,1606],[787,1616],[956,1614],[1076,1618],[1036,1634],[966,1650],[834,1653]];
+let busy=false;
+const raster=document.getElementById('raster-map');
+if(!raster)return;
+raster.addEventListener('load',function(){
+ if(busy||window.__sosediCleanMap||raster.getAttribute('src')!=='map.jpg')return;
+ if(raster.naturalWidth!==2048||raster.naturalHeight!==1863)return;
+ busy=true;
+ try{
+  const c=document.createElement('canvas');c.width=2048;c.height=1863;
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(raster,0,0);
+  const pixels=ctx.getImageData(0,0,2048,1863),dst=pixels.data;
+  const orig=new Uint8ClampedArray(dst);
+  const W=2048,H=1863;
+  function channel(x,y,k){return orig[((y*W+x)<<2)+k];}
+  for(const [cx,cy] of centers){
+   const half=(cx===1929&&cy===1306)?19:12;
+   const x0=Math.max(2,cx-half),y0=Math.max(2,cy-half);
+   const x1=Math.min(W-3,cx+half),y1=Math.min(H-3,cy+half);
+   const ww=x1-x0+1,hh=y1-y0+1;
+   for(let y=y0;y<=y1;y++){
+    const ty=(y-y0+1)/(hh+1);
+    for(let x=x0;x<=x1;x++){
+     const tx=(x-x0+1)/(ww+1),ix=(y*W+x)*4;
+     for(let k=0;k<3;k++){
+      const v=channel(x,y0-1,k)*(1-ty)+channel(x,y1+1,k)*ty;
+      const h=channel(x0-1,y,k)*(1-tx)+channel(x1+1,y,k)*tx;
+      dst[ix+k]=Math.round((v+h)*.5);
+     }
+    }
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+  ctx.fillStyle='#fff';ctx.fillRect(1475,843,130,68);
+  const url=c.toDataURL('image/webp',.94);
+  window.__sosediCleanMap=url;
+  raster.src=url;
+ }catch(err){console.warn('Map cleanup unavailable',err);}
+ finally{busy=false;}
+});
+})();
+</script>
 <script>(function () {
   'use strict';
   const ORIGINAL_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;
@@ -840,7 +886,8 @@ input::placeholder{color:#627464;opacity:1}
     const viewport=$('map-viewport'),raster=$('raster-map');
     viewport.style.setProperty('--actual-map-ratio',state.map.width+' / '+state.map.height);
     if(state.map.kind==='image'){
-      if(raster.getAttribute('src')!==state.map.imageData) raster.src=state.map.imageData;
+      const mapSrc=(state.map.imageData==='map.jpg'&&window.__sosediCleanMap)?window.__sosediCleanMap:state.map.imageData;
+      if(raster.getAttribute('src')!==mapSrc) raster.src=mapSrc;
       raster.hidden=false;
       raster.style.filter=sourceMode?'none':'grayscale(1)';
       raster.style.opacity=sourceMode?'1':'.85';
@@ -1197,7 +1244,7 @@ input::placeholder{color:#627464;opacity:1}
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Исходные данные · без синхронизации';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v10 · коснитесь участка · двумя пальцами — масштаб';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v10.1 · без звёздочек · коснитесь участка';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
     if((location.pathname==='/admin'||location.hash==='#admin'||location.hash==='#admin-map')&&!config.readOnly){const initialAdminMap=location.hash==='#admin-map';enterAdmin(initialAdminMap?()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();}:undefined);}
     else if(location.hash==='#list')switchView('list');
