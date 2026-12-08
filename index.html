@@ -275,6 +275,16 @@ input::placeholder{color:#627464;opacity:1}
 #map-viewport .map-plot .plot-signal{font-weight:400!important;fill:#151d19!important}
 #map-viewport .map-plot.selected .plot-shape{stroke:#103928!important;stroke-width:3.2!important}
 </style>
+<style id="sosedi-v12-binary-payment-map">
+/* Payment view: exactly two visible payment states, independent of source sectors.
+   Status details (pending/no data) remain available in the plot card. */
+#map-viewport[data-payment-view="payment"] .map-plot.paid .plot-shape{fill:#35bd69!important;}
+#map-viewport[data-payment-view="payment"] .map-plot:not(.paid) .plot-shape{fill:#e25a50!important;}
+#map-viewport[data-payment-view="payment"] .map-plot .plot-shape{stroke:#264433!important;stroke-width:.7!important}
+#map-viewport[data-payment-view="payment"] .map-plot.selected .plot-shape{stroke:#092a1b!important;stroke-width:3.3!important}
+#map-viewport #plot-map{mix-blend-mode:multiply;}
+#map-viewport .map-plot .plot-number{font-weight:400!important;fill:#0c1a14!important}
+</style>
 </head>
 <body>
 <div id="setup-warning" style="display:none;background:#fff2d6;color:#604112;padding:12px 18px;font:600 14px/1.45 system-ui;text-align:center;border-bottom:1px solid #eac57c;position:relative;z-index:100">Режим просмотра: общая база платежей пока не подключена. Редактирование отключено; жители видят исходный снимок карты. Подключите Supabase по инструкции.</div>
@@ -329,7 +339,7 @@ input::placeholder{color:#627464;opacity:1}
           <section class="map-card">
             <div class="map-top"><div><h2>План участков <span id="map-count"></span></h2><p id="map-subtitle">Нажмите на участок, чтобы увидеть платежи</p></div><label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="plot-search" type="search" placeholder="Номер или улица" aria-label="Найти участок"></label></div>
             <div class="map-options"><label>Сектор <select id="sector-filter" aria-label="Сектор посёлка"><option value="">Все секторы</option></select></label><button class="button" id="source-toggle" type="button" aria-pressed="false">Исходная схема</button></div><div class="map-filters" id="map-filters"></div>
-            <div class="map-viewport" id="map-viewport"><div id="touch-status" aria-live="polite">Для интерактивной карты откройте HTML в Safari или Chrome, не в предпросмотре файлов.</div><img id="raster-map" src="map-clean.webp?v=11" alt="Схема участков посёлка" draggable="false" decoding="async"><svg id="plot-map" viewBox="0 0 1200 820" aria-label="Интерактивная карта участков" role="group"><defs><filter id="selection-shadow" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1c4538" flood-opacity=".2"/></filter><pattern id="map-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".65" fill="#9da890" opacity=".15"/></pattern></defs><g id="map-scene"><g id="map-background"></g><g id="map-plots"></g></g></svg><div class="map-badge" id="map-badge">СХЕМА ПОСЁЛКА</div><div class="map-tools"><button id="zoom-in" title="Приблизить" aria-label="Приблизить">+</button><button id="zoom-out" title="Отдалить" aria-label="Отдалить">−</button><button id="zoom-fit" title="Показать всю карту" aria-label="Показать всю карту"><svg class="icon"><use href="#i-fit"/></svg></button></div><div id="empty-map" class="empty-map" hidden><svg class="icon"><use href="#i-map"/></svg><h3>Здесь появится ваш посёлок</h3><p>Загрузите схему и обозначьте участки в управлении.</p><button class="button primary admin-entry" id="empty-map-admin">Настроить карту</button></div></div>
+            <div class="map-viewport" id="map-viewport"><div id="touch-status" aria-live="polite">Для интерактивной карты откройте HTML в Safari или Chrome, не в предпросмотре файлов.</div><img id="raster-map" src="map-original-clean-v12.webp" alt="Схема участков посёлка" draggable="false" decoding="async"><svg id="plot-map" viewBox="0 0 1200 820" aria-label="Интерактивная карта участков" role="group"><defs><filter id="selection-shadow" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1c4538" flood-opacity=".2"/></filter><pattern id="map-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".65" fill="#9da890" opacity=".15"/></pattern></defs><g id="map-scene"><g id="map-background"></g><g id="map-plots"></g></g></svg><div class="map-badge" id="map-badge">СХЕМА ПОСЁЛКА</div><div class="map-tools"><button id="zoom-in" title="Приблизить" aria-label="Приблизить">+</button><button id="zoom-out" title="Отдалить" aria-label="Отдалить">−</button><button id="zoom-fit" title="Показать всю карту" aria-label="Показать всю карту"><svg class="icon"><use href="#i-fit"/></svg></button></div><div id="empty-map" class="empty-map" hidden><svg class="icon"><use href="#i-map"/></svg><h3>Здесь появится ваш посёлок</h3><p>Загрузите схему и обозначьте участки в управлении.</p><button class="button primary admin-entry" id="empty-map-admin">Настроить карту</button></div></div>
             <div class="map-footer"><span><span class="live-dot"></span><span id="map-footer-text">Оплата по выбранный месяц включительно</span></span><span>Коснитесь участка — информация · перетаскивание — обзор</span></div>
           </section>
           <aside class="detail-card" id="plot-detail" aria-live="polite"></aside>
@@ -825,7 +835,7 @@ input::placeholder{color:#627464;opacity:1}
     const display=plot.number.length<3?plot.number.padStart(2,'0'):plot.number;
     const signal=s.kind==='paid'?'✓':s.kind==='debt'?'!':s.kind==='pending'?'·':'—';
     const overlay=state.map.kind==='image';
-    return '<g class="map-plot '+s.kind+(selected?' selected':'')+(dimmed?' dimmed':'')+(overlay?' source-plot':'')+'" data-plot="'+escapeHTML(plot.id)+'" tabindex="0" role="button" aria-label="'+escapeHTML(plotName(plot))+', '+labels[s.kind]+'"><title>'+escapeHTML(plotName(plot))+' · '+labels[s.kind]+'</title><path class="plot-shape" d="'+path+'"'+(overlay?' fill-opacity="'+(sourceMode?'.02':s.kind==='unknown'?'.48':'.72')+'"':'')+'/>'+(overlay?'':'<text class="plot-number" text-anchor="middle" x="'+cx+'" y="'+(cy+6)+'">'+escapeHTML(display)+'</text><text class="plot-signal" text-anchor="middle" x="'+(Math.max(...xs)-12)+'" y="'+(Math.min(...ys)+15)+'">'+signal+'</text>')+'</g>';
+    return '<g class="map-plot '+s.kind+(selected?' selected':'')+(dimmed?' dimmed':'')+(overlay?' source-plot':'')+'" data-plot="'+escapeHTML(plot.id)+'" tabindex="0" role="button" aria-label="'+escapeHTML(plotName(plot))+', '+labels[s.kind]+'"><title>'+escapeHTML(plotName(plot))+' · '+labels[s.kind]+'</title><path class="plot-shape" d="'+path+'"'+(overlay?' fill-opacity="'+(sourceMode?'.01':'.88')+'"':'')+'/>'+(overlay?'':'<text class="plot-number" text-anchor="middle" x="'+cx+'" y="'+(cy+6)+'">'+escapeHTML(display)+'</text><text class="plot-signal" text-anchor="middle" x="'+(Math.max(...xs)-12)+'" y="'+(Math.min(...ys)+15)+'">'+signal+'</text>')+'</g>';
   }
   function updateMapTransform() {
     $('map-scene').setAttribute('transform','translate('+panX+' '+panY+') scale('+zoom+')');
@@ -847,9 +857,10 @@ input::placeholder{color:#627464;opacity:1}
   function renderMap() {
     const viewport=$('map-viewport'),raster=$('raster-map');
     viewport.style.setProperty('--actual-map-ratio',state.map.width+' / '+state.map.height);
+    viewport.dataset.paymentView=sourceMode?'source':'payment';
     if(state.map.kind==='image'){
       const useVillageMap=Number(state.map.width)===2048&&Number(state.map.height)===1863;
-      const mapSrc=useVillageMap?'map-clean.webp?v=11':state.map.imageData;
+      const mapSrc=useVillageMap?'map-original-clean-v12.webp':state.map.imageData;
       if(raster.getAttribute('src')!==mapSrc) raster.src=mapSrc;
       raster.hidden=false;
       raster.style.filter=sourceMode?'none':'grayscale(1) contrast(1.65)';
@@ -1207,7 +1218,7 @@ input::placeholder{color:#627464;opacity:1}
     if(loadedStored)$('save-status').textContent='Загружено из этого браузера';
     else if(serverMode)$('save-status').textContent=serverUnavailable?'Нет связи с общей базой':'Данные из общей базы';
     else if(!isDemo())$('save-status').textContent='Исходные данные · без синхронизации';
-    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v10.2 · без звёздочек · коснитесь участка';ready.classList.add('ready');}
+    configureEvents();renderAll();const ready=$('touch-status');if(ready){ready.textContent='✓ v12 · два цвета оплаты · без звёздочек';ready.classList.add('ready');}
     if(window.innerWidth<=780 && view==='map' && state.plots.length){zoom=1.8;panX=state.map.width*(1-zoom)/2;panY=state.map.height*(1-zoom)/2;updateMapTransform();}
     if((location.pathname==='/admin'||location.hash==='#admin'||location.hash==='#admin-map')&&!config.readOnly){const initialAdminMap=location.hash==='#admin-map';enterAdmin(initialAdminMap?()=>{view='admin-map';location.hash='admin-map';renderView();renderMap();renderDetail();}:undefined);}
     else if(location.hash==='#list')switchView('list');
